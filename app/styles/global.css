@@ -6,6 +6,13 @@
   padding: 0;
 }
 
+/* Images keep their aspect ratio from width/height and scale down to fit. */
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 :root {
   color-scheme: light dark;
 
