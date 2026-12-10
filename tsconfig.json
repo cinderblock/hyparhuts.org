@@ -10,6 +10,9 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    // vite.config.ts imports dev/feedback-plugin.ts by its full name, which
+    // Vite's native config loader needs.
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "esModuleInterop": true,
     "verbatimModuleSyntax": true,
