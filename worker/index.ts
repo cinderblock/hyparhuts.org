@@ -1,32 +1,22 @@
 /**
- * Cloudflare Worker in front of the static assets.
+ * Cloudflare Worker in front of the static assets. It only sees /media/*
+ * (`run_worker_first` in wrangler.jsonc); every other request is served
+ * straight from the assets.
  *
- * Two jobs:
+ * Video and stills live in an R2 bucket rather than in git, so the repo
+ * doesn't accumulate a permanent copy of every re-encode. The path stays
+ * `/media/...` in both dev and production — Vite serves the same URLs from
+ * `public/media/` locally — so nothing in the app needs to know where the
+ * bytes actually come from.
  *
- * 1. Canonicalise the hostname — hyparhuts.com, and any `www.` variant,
- *    redirect to bare hyparhuts.org. Done here rather than in a dashboard
- *    redirect rule so it stays in the repo and reviewable.
+ * Host canonicalisation (hyparhuts.com and www. to hyparhuts.org) is not
+ * here: assets are served before the Worker runs, so it would never see a
+ * page request. Redirect Rules in the ops repo do it instead.
  *
- * 2. Serve `/media/*` out of R2. Video lives in a bucket rather than in git,
- *    so the repo doesn't accumulate a permanent copy of every re-encode. The
- *    path stays `/media/...` in both dev and production — Vite serves the same
- *    URLs from `public/media/` locally — so nothing in the app needs to know
- *    where the bytes actually come from.
- *
- * NOT YET DEPLOYED. Wiring this up happens in the `ops` repo.
+ * NOT YET DEPLOYED. See plans/ssg-base-update.md for the cutover.
  */
 
-const CANONICAL_HOST = "hyparhuts.org";
 const MEDIA_PREFIX = "/media/";
-
-/** Preview deploys and local dev serve themselves — don't bounce those. */
-function isCanonical(hostname: string): boolean {
-  return (
-    hostname === CANONICAL_HOST ||
-    hostname === "localhost" ||
-    hostname.endsWith(".workers.dev")
-  );
-}
 
 // Minimal shapes for the bits of the R2 API used here, so this compiles
 // without pulling in @cloudflare/workers-types.
@@ -87,7 +77,13 @@ async function serveMedia(
   // No body means the conditional request matched — 304, nothing to send.
   if (!object.body) return new Response(null, { status: 304, headers });
 
-  if (object.range && "offset" in object.range) {
+  // R2 reports a range even when the request had none (the whole object), so
+  // only a request that asked for one gets a 206.
+  if (
+    request.headers.has("range") &&
+    object.range &&
+    "offset" in object.range
+  ) {
     const offset = object.range.offset ?? 0;
     const length = object.range.length ?? object.size - offset;
     const end = offset + length - 1;
@@ -109,16 +105,6 @@ async function serveMedia(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-
-    if (!isCanonical(url.hostname)) {
-      url.hostname = CANONICAL_HOST;
-      url.protocol = "https:";
-      url.port = "";
-      // 308 rather than 301: preserves the method, and browsers cache it the
-      // same way. Nothing here is a POST today, but a permanent 301 on a
-      // wrong-host guess is expensive to walk back.
-      return Response.redirect(url.toString(), 308);
-    }
 
     if (url.pathname.startsWith(MEDIA_PREFIX)) {
       return serveMedia(

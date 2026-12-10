@@ -32,24 +32,23 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
-      - name: Build
-        run: bun run build
-
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium
 
-      # Playwright builds and previews the site itself, so this covers the
-      # deployed artifact rather than the dev server.
+      # Playwright builds the site and serves it with wrangler dev, so this
+      # covers the deployed artifact rather than the dev server. "hosting"
+      # checks statuses, headers, and the Worker's /media/ route.
       - name: Run tests
-        run: bun run test --project=chromium
+        run: bun run test --project=chromium --project=hosting
 
-      - name: Upload build
+      - name: Upload Playwright report
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: site
-          path: build/client
-          retention-days: 7
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
-# Deploy is deliberately absent: publishing goes through the `ops` repo
-# (github.com/cinderblock/ops) as a Cloudflare Workers deploy, wired up once
-# the site content is settled. See wrangler.jsonc for the target shape.
+# Deploy is deliberately absent: Workers Builds will build and deploy from
+# master once it is connected (see "Deployment" in the README). Until then
+# nothing deploys this repo.

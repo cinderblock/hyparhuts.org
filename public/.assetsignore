@@ -1,0 +1,4 @@
+# Wrangler leaves these out of the assets upload (gitignore syntax).
+# /media/* is served from R2 by worker/index.ts, so a local public/media/
+# must never ship as static assets.
+media/

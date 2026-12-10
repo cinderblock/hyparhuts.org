@@ -1,23 +1,33 @@
 {
-  // Cloudflare Workers static-assets deploy.
+  // Cloudflare Workers static assets, plus a small Worker script that serves
+  // /media/* from R2 (worker/index.ts).
   //
-  // Present so the deploy shape is in the repo, but NOT wired up yet — the
-  // bucket, routes, account and custom domains for hyparhuts.org and
-  // hyparhuts.com are set up in the `ops` repo once the site is settled.
+  // NOT DEPLOYED YET. Nothing builds or deploys this until Workers Builds is
+  // connected to the repo; the Worker, its custom domains, and the R2 bucket
+  // are set up in the ops repo. See plans/ssg-base-update.md for the cutover.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hyparhuts",
   "main": "worker/index.ts",
-  "compatibility_date": "2026-08-01",
+  "compatibility_date": "2026-12-09",
   "assets": {
+    // The prerendered site (react-router.config.ts).
     "directory": "./build/client",
     "binding": "ASSETS",
-    // Every route is prerendered to its own index.html, so a miss is a real
-    // miss and should get the 404 page rather than an SPA shell.
+    // Unknown paths get build/client/404.html with a 404 status.
     "not_found_handling": "404-page",
+    // React Router's URLs have no trailing slash: /about is about/index.html,
+    // and /about/ redirects to /about.
+    "html_handling": "drop-trailing-slash",
+    // Assets are served before the Worker script runs, and a navigation that
+    // matches no asset (opening /media/roof-cut-plan.png in a tab) gets the
+    // 404 page without reaching the script at all. So /media/* always goes to
+    // the script, and build/client/.assetsignore keeps a local public/media/
+    // out of the upload.
+    "run_worker_first": ["/media/*"],
   },
-  // Video is served from R2, not from the assets bundle, so re-encodes don't
-  // land in git history. The Worker proxies /media/* to this bucket — the
-  // bucket itself stays private. See plans/media.md.
+  // Video and stills are served from R2, not from the assets bundle, so
+  // re-encodes don't land in git history. The bucket itself stays private.
+  // See plans/media.md.
   "r2_buckets": [
     {
       "binding": "MEDIA",
@@ -27,4 +37,20 @@
   "observability": {
     "enabled": true,
   },
+  // The custom domain is managed in the ops repo, not here. Production is
+  // served only there; branches get workers.dev Preview URLs.
+  "workers_dev": false,
+  "preview_urls": true,
+  // Settings for `wrangler preview` (Workers Builds' preview branches).
+  // Bindings aren't inherited, so the bucket is listed again.
+  "previews": {
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "hyparhuts-media",
+      },
+    ],
+  },
+  // `bun run preview`. Wrangler's default port, 8787, is often taken.
+  "dev": { "ip": "0.0.0.0", "port": 4173 },
 }
