@@ -122,8 +122,12 @@ is an adapt of the template's assets-only setup:
 - **Adapt: `previews` lists the R2 bucket again**: bindings aren't inherited
   by `previews` (wrangler's config schema). Previews read the production
   bucket; the Worker only reads.
-- **Adopt: `public/_headers`** as is (security headers, immutable
-  `/assets/*`).
+- **Adopt: `public/_headers`** as is: security headers only. ssg-base
+  `18c40d7` (2026-12-10) dropped its `immutable` rule for `/assets/*`,
+  because `_headers` rules also apply to a missing asset's 404, which the
+  browser would then keep for a year. Assets revalidate with an ETag
+  instead. The `/media/*` year-long cache in `worker/index.ts` is unaffected:
+  the Worker sets it only on a found object, never on its 404.
 - **Adopt: `bun run preview` = `wrangler dev`**, plus `bun run deploy`.
   **Adapt:** `scripts/preview-media.ts` first copies `public/media/` into
   wrangler's local R2 bucket, so the preview serves media through the Worker

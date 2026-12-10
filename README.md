@@ -45,7 +45,7 @@ app/
   styles/global.css         Everything visual
 dev/feedback-plugin.ts      Dev-only server side of the feedback layer
 worker/index.ts             Cloudflare Worker: serves /media/* from R2
-public/_headers             Response headers (security, caching)
+public/_headers             Response headers (security)
 scripts/sitemap.ts          Writes sitemap.xml from the prerendered pages
 scripts/check-build.ts      Checks 404.html and every page's images
 scripts/preview-media.ts    Copies public/media/ into the local R2 bucket
@@ -137,9 +137,12 @@ Worker, its custom domain, the bucket, and the redirects: `hyparhuts.com` and
 any `www.` host go to bare `hyparhuts.org` with Redirect Rules, so the Worker
 never has to.
 
-`public/_headers` sets the security headers and a year-long cache for
-`/assets/`. `public/.assetsignore` keeps a local `public/media/` out of the
-upload.
+`public/_headers` sets the security headers. Don't add a year-long
+`immutable` cache for `/assets/`: a `_headers` rule also applies to the 404
+for a missing file there, which a page can hit just after a deploy, and the
+browser would keep that 404. The default (`max-age=0, must-revalidate` with
+an ETag) costs one 304 per asset per visit instead. `public/.assetsignore`
+keeps a local `public/media/` out of the upload.
 
 ### Preview locally
 
