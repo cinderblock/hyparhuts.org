@@ -77,10 +77,11 @@ adoptable by someone already building hexayurts.
 3. ~~First pass at content and scroll-narrative layout~~ ✅
 4. ~~Public GitHub repo~~ ✅ — `github.com/cinderblock/hyparhuts.org`
 5. ~~Cloudflare Workers config + host canonicalisation~~ ✅ (written, **not
-   deployed and not verified against a real Worker**)
+   deployed and not verified against a real Worker**). Canonicalisation moved
+   to ops Redirect Rules on 2026-12-10; see `plans/ssg-base-update.md`
 6. **← current** Iterate on layout/content from feedback
 7. Locate and process media; build a real media pipeline
-8. Wire deploy in `ops`
+8. Wire deploy in `ops` (cutover steps in `plans/ssg-base-update.md`)
 
 ## Feedback layer (dev only)
 
