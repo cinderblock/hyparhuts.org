@@ -2,9 +2,7 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
-  // A concrete `/404` so prerendering emits a real static 404 document —
-  // a splat route has no path to prerender, which would leave the host with
-  // nothing to serve but the empty SPA shell.
-  route("404", "routes/404.tsx"),
-  route("*", "routes/404.tsx", { id: "catch-all" }),
+  // Prerendered at /404 and moved to build/client/404.html, which the host
+  // serves with a 404 status on a miss (react-router.config.ts).
+  route("*", "routes/404.tsx"),
 ] satisfies RouteConfig;
